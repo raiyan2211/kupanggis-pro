@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>KupangGIS Pro — Sistem Informasi Geografis & Mobile Survei</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- External CSS -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- TOP APPLICATION BAR -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-logo">
+        <i class="fa-solid fa-earth-asia"></i>
+      </div>
+      <div class="brand-text">
+        <h1>KupangGIS <span class="brand-pro">PRO</span></h1>
+        <p>Isolated Layer GIS, Turn-by-Turn Navigation &amp; SDSS</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="layer-pill" title="Layer peta aktif terisolasi per modul">
+        <i class="fa-solid fa-layer-group"></i>
+        <span class="font-mono" id="active-layer-label">T1_Vertex</span>
+      </div>
+      <div class="status-pill" id="cloud-status" title="Terhubung ke Firebase Realtime Database">
+        <span class="status-dot"></span>
+        <span class="status-label">Cloud Sync</span>
+      </div>
+      <button class="btn-mobile-drawer" onclick="UI.toggleSidebar()" aria-label="Buka Panel Kontrol">
+        <i class="fa-solid fa-sliders"></i> <span>Modul</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+    
+    <!-- BACKDROP MOBILE -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="UI.toggleSidebar()"></div>
+
+    <!-- SIDEBAR PANEL -->
+    <aside class="sidebar" id="app-sidebar">
+      
+      <!-- STEPPER / MODULE NAVIGATION (TUGAS 01 - 10) -->
+      <div class="module-nav-wrapper">
+        <div class="module-nav-header">
+          <span>MODUL PRAKTIKUM &amp; STUDI KASUS</span>
+          <span class="module-indicator" id="active-module-badge">1 / 10</span>
+        </div>
+        <nav class="module-grid" aria-label="Navigasi Modul Tugas">
+          <button class="mod-btn active" data-step="1 / 10" onclick="UI.switchTab('t1', this)">
+            <span class="mod-num">01</span>
+            <span class="mod-name">Titik</span>
+          </button>
+          <button class="mod-btn" data-step="2 / 10" onclick="UI.switchTab('t2', this)">
+            <span class="mod-num">02</span>
+            <span class="mod-name">Poligon</span>
+          </button>
+          <button class="mod-btn" data-step="3 / 10" onclick="UI.switchTab('t3', this)">
+            <span class="mod-num">03</span>
+            <span class="mod-name">GPS HP</span>
+          </button>
+          <button class="mod-btn" data-step="4 / 10" onclick="UI.switchTab('t4', this)">
+            <span class="mod-num">04</span>
+            <span class="mod-name">Database</span>
+          </button>
+          <button class="mod-btn" data-step="5 / 10" onclick="UI.switchTab('t5', this)">
+            <span class="mod-num">05</span>
+            <span class="mod-name">Navigasi</span>
+          </button>
+          <button class="mod-btn" data-step="6 / 10" onclick="UI.switchTab('t6', this)">
+            <span class="mod-num">06</span>
+            <span class="mod-name">Tracking</span>
+          </button>
+          <button class="mod-btn" data-step="7 / 10" onclick="UI.switchTab('t7', this)">
+            <span class="mod-num">07</span>
+            <span class="mod-name">Tenun NTT</span>
+          </button>
+          <button class="mod-btn" data-step="8 / 10" onclick="UI.switchTab('t8', this)">
+            <span class="mod-num">08</span>
+            <span class="mod-name">Puskesmas</span>
+          </button>
+          <button class="mod-btn" data-step="9 / 10" onclick="UI.switchTab('t9', this)">
+            <span class="mod-num">09</span>
+            <span class="mod-name">Tulis Tangan</span>
+          </button>
+          <button class="mod-btn" data-step="10 / 10" onclick="UI.switchTab('t10', this)">
+            <span class="mod-num">10</span>
+            <span class="mod-name">Analisis Web</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- SCROLLABLE MODULE CONTENT -->
+      <div class="sidebar-content">
+
+        <!-- ================================================= -->
+        <!-- TUGAS 01: DIGITASI TITIK & GEOCODING              -->
+        <!-- ================================================= -->
+        <section id="t1" class="tab-pane active">
+          <div class="section-banner">
+            <span class="badge badge-blue">Tugas 01 • Layer T1_Vertex</span>
+            <h2>Digitasi Titik &amp; Pencarian Lokasi</h2>
+            <p>Input koordinat interaktif melalui klik peta atau pencarian geocoding alamat.</p>
+          </div>
+
+          <div class="card-block">
+            <label class="field-label"><i class="fa-solid fa-magnifying-glass"></i> Geocoding Alamat</label>
+            <div class="input-group">
+              <input type="text" id="address-input" class="input-control" placeholder="Cari jalan, kelurahan, atau wilayah..." onkeypress="if(event.key==='Enter') MapCore.searchAddress()">
+              <button class="btn btn-primary" onclick="MapCore.searchAddress()" title="Cari">
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-block">
+            <div class="block-header">
+              <span class="field-label mb-0"><i class="fa-solid fa-location-dot"></i> Daftar Vertex Aktif</span>
+              <button class="btn btn-ghost-danger btn-xs" onclick="PolygonModule.clearAllPoints()">
+                <i class="fa-solid fa-trash-can"></i> Reset
+              </button>
+            </div>
+            <div id="point-list-container" class="item-list mt-2">
+              <div class="empty-state">Belum ada titik koordinat. Klik area pada peta untuk memulai.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 02: ANALISIS GEOMETRI POLIGON               -->
+        <!-- ================================================= -->
+        <section id="t2" class="tab-pane">
+          <div class="section-banner">
+            <span class="badge badge-blue">Tugas 02 • Layer T2_Polygon</span>
+            <h2>Pembentukan Poligon &amp; Luas Area</h2>
+            <p>Kalkulasi luas dan keliling bidang tanah secara otomatis menggunakan Turf.js.</p>
+          </div>
+
+          <div class="card-block">
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <span class="kpi-title">Luas Bidang (m²)</span>
+                <strong class="kpi-value font-mono" id="area-val">0</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-title">Luas Bidang (Ha)</span>
+                <strong class="kpi-value font-mono" id="area-ha-val">0.000</strong>
+              </div>
+              <div class="kpi-box kpi-full">
+                <span class="kpi-title">Keliling Poligon (Perimeter)</span>
+                <strong class="kpi-value font-mono" id="perimeter-val">0 m</strong>
+              </div>
+            </div>
+
+            <button class="btn btn-outline-warning btn-block mt-3" onclick="PolygonModule.startNewPolygon()">
+              <i class="fa-solid fa-rotate-left"></i> Mulai Digitasi Bidang Baru
+            </button>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 03: AKUISISI GPS PERANGKAT                  -->
+        <!-- ================================================= -->
+        <section id="t3" class="tab-pane">
+          <div class="section-banner">
+            <span class="badge badge-blue">Tugas 03 • Layer T3_DeviceGPS</span>
+            <h2>Akuisisi Titik GPS Lapangan</h2>
+            <p>Perekaman koordinat geospasial secara langsung menggunakan sensor GPS smartphone.</p>
+          </div>
+
+          <div class="card-block">
+            <button class="btn btn-emerald btn-block" onclick="DeviceGpsModule.capture()">
+              <i class="fa-solid fa-crosshairs"></i> Rekam Koordinat GPS Saat Ini
+            </button>
+            <div class="kpi-grid mt-3">
+              <div class="kpi-box">
+                <span class="kpi-title">Latitude HP</span>
+                <strong class="kpi-value font-mono text-sm" id="t3-lat">-</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-title">Longitude HP</span>
+                <strong class="kpi-value font-mono text-sm" id="t3-lng">-</strong>
+              </div>
+            </div>
+            <div class="notice-box mt-3">
+              <i class="fa-solid fa-circle-info"></i>
+              <span>Titik GPS yang direkam pada modul ini akan terisolasi di layer <b>T3_DeviceGPS</b> dan ditambahkan ke vertex poligon.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 04: CLOUD SPATIAL DATABASE                  -->
+        <!-- ================================================= -->
+        <section id="t4" class="tab-pane">
+          <div class="section-banner">
+            <span class="badge badge-blue">Tugas 04 • Layer T4_Database</span>
+            <h2>Basis Data Poligon Firebase</h2>
+            <p>Penyimpanan dan pemanggilan kembali arsip poligon lahan secara realtime.</p>
+          </div>
+
+          <div class="card-block">
+            <label class="field-label">Identitas / Nama Lahan</label>
+            <div class="input-group">
+              <input type="text" id="polygon-name-input" class="input-control" placeholder="Cth: Lahan Pertanian Baumata">
+              <button class="btn btn-primary" onclick="PolygonModule.savePolygon()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Simpan
+              </button>
+            </div>
+          </div>
+
+          <div class="card-block">
+            <div class="block-header">
+              <span class="field-label mb-0"><i class="fa-solid fa-database"></i> Arsip Poligon Tersimpan</span>
+            </div>
+            <div id="saved-polygons-container" class="item-list mt-2">
+              <div class="empty-state">Menghubungkan ke database...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 05: NAVIGASI HP KE POLIGON + TURN-BY-TURN   -->
+        <!-- ================================================= -->
+        <section id="t5" class="tab-pane">
+          <div class="section-banner banner-sky">
+            <span class="badge badge-sky">Tugas 05 • Layer T5_NavToPolygon</span>
+            <h2>Navigasi Lokasi HP ke Poligon</h2>
+            <p>Rute jalan dari posisi HP menuju pusat poligon lengkap dengan arah belok kanan/kiri &amp; mata angin.</p>
+          </div>
+
+          <div class="card-block">
+            <div class="form-field">
+              <label class="field-label">1. Pilih Poligon Tujuan Tersimpan</label>
+              <select id="t5-polygon-select" class="input-control" onchange="NavToPolygonModule.previewSelectedPolygon()">
+                <option value="">-- Pilih Arsip Poligon --</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label">2. Titik Awal (Lokasi HP Saat Ini)</label>
+              <div class="form-row-2">
+                <input type="text" id="t5-hp-lat" class="input-control font-mono" placeholder="Lat HP" readonly>
+                <input type="text" id="t5-hp-lng" class="input-control font-mono" placeholder="Lng HP" readonly>
+              </div>
+              <div class="form-row-2 mt-2">
+                <button class="btn btn-emerald btn-xs" onclick="NavToPolygonModule.useRealGPS()">
+                  <i class="fa-solid fa-location-crosshairs"></i> GPS HP Asli
+                </button>
+                <button class="btn btn-outline-sky btn-xs" onclick="NavToPolygonModule.useMockHP()">
+                  <i class="fa-solid fa-mobile-screen"></i> Simulasi HP Kupang
+                </button>
+              </div>
+            </div>
+
+            <div class="form-row-2 mt-3">
+              <button class="btn btn-sky btn-xs" style="padding:8px;" onclick="NavToPolygonModule.calculateRoute()">
+                <i class="fa-solid fa-diamond-turn-right"></i> Hitung Rute &amp; Arah
+              </button>
+              <button class="btn btn-ghost-danger btn-xs" style="border:1px solid #fecaca;" onclick="NavToPolygonModule.clearRoute()">
+                <i class="fa-solid fa-eraser"></i> Bersihkan
+              </button>
+            </div>
+
+            <!-- Ringkasan Jarak & Waktu -->
+            <div id="t5-route-summary" class="route-summary-box mt-3" style="display:none;">
+              <div class="kpi-grid">
+                <div class="kpi-box">
+                  <span class="kpi-title">Jarak Tempuh</span>
+                  <strong class="kpi-value font-mono text-sky" id="t5-dist-val">-</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-title">Estimasi Waktu</span>
+                  <strong class="kpi-value font-mono text-sky" id="t5-dur-val">-</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Banner Instruksi Belokan Utama + Suara TTS -->
+            <div id="t5-next-turn-banner" class="next-turn-box" style="display:none;">
+              <div class="turn-icon-badge" id="t5-turn-icon">
+                <i class="fa-solid fa-arrow-up"></i>
+              </div>
+              <div class="turn-details">
+                <div class="turn-dist font-mono" id="t5-turn-dist">0 m</div>
+                <div class="turn-text" id="t5-turn-text">Menghitung arah rute...</div>
+              </div>
+              <button class="btn-voice" onclick="NavToPolygonModule.repeatVoice()" title="Bacakan Ulang Panduan Suara">
+                <i class="fa-solid fa-volume-high"></i>
+              </button>
+            </div>
+
+            <!-- Daftar Langkah Belokan Turn-by-Turn -->
+            <div id="t5-steps-container" class="turn-list mt-2" style="display:none;"></div>
+          </div>
+
+          <!-- Ekspor 3D & KML -->
+          <div class="card-block">
+            <label class="field-label"><i class="fa-solid fa-globe"></i> Interoperabilitas Google Earth &amp; KML</label>
+            <div class="form-row-2">
+              <button class="btn btn-outline-sky btn-xs" onclick="PolygonModule.openInGoogleEarth()">
+                <i class="fa-solid fa-earth-americas"></i> Earth 3D
+              </button>
+              <button class="btn btn-slate btn-xs" onclick="PolygonModule.exportKML()">
+                <i class="fa-solid fa-file-code"></i> Unduh KML
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 06: REALTIME FLEET & LIVE TRACKING          -->
+        <!-- ================================================= -->
+        <section id="t6" class="tab-pane">
+          <div class="section-banner">
+            <span class="badge badge-blue">Tugas 06 • Layer T6_LiveTracking</span>
+            <h2>Mobile Live Tracking &amp; Telemetri</h2>
+            <p>Pelacakan pergerakan surveyor secara realtime dengan panduan belok kanan/kiri langsung.</p>
+          </div>
+
+          <div class="card-block">
+            <div class="target-card" id="live-target-box">
+              <div class="target-label">DESTINASI AKTIF</div>
+              <div class="target-name" id="live-target-title">Belum Ada Tujuan Dipilih</div>
+              <div class="target-coord font-mono" id="live-target-info">Pilih tujuan dari Tugas 04 atau Tugas 08</div>
+            </div>
+
+            <div class="form-field mt-3">
+              <label class="field-label">ID Unit / Perangkat Surveyor</label>
+              <input type="text" id="driver-id-input" class="input-control font-mono" value="surveyor_kupang_01">
+            </div>
+
+            <div class="stack-buttons mt-3">
+              <button id="btn-toggle-live-tracking" class="btn btn-emerald btn-block" onclick="TrackingModule.toggleLiveTracking()">
+                <i class="fa-solid fa-satellite-dish"></i> Mulai Live Tracking GPS
+              </button>
+              <button id="btn-toggle-simulation" class="btn btn-outline-warning btn-block" onclick="TrackingModule.toggleSimulation()">
+                <i class="fa-solid fa-route"></i> Jalankan Simulasi Rute Jalan
+              </button>
+            </div>
+
+            <!-- Instruksi Belokan Live saat Tracking / Simulasi Berjalan -->
+            <div id="t6-live-turn-banner" class="next-turn-box mt-3" style="display:none;">
+              <div class="turn-icon-badge" id="t6-turn-icon">
+                <i class="fa-solid fa-arrow-up"></i>
+              </div>
+              <div class="turn-details">
+                <div class="turn-dist font-mono" id="t6-turn-dist">-</div>
+                <div class="turn-text" id="t6-turn-text">Menunggu pergerakan GPS...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 07: STUDI KASUS SURVEI UMKM TENUN IKAT NTT  -->
+        <!-- ================================================= -->
+        <section id="t7" class="tab-pane">
+          <div class="section-banner banner-purple">
+            <span class="badge badge-purple">Tugas 07 • Layer T7_UmkmTenun</span>
+            <h2>Survei UMKM Tenun Ikat NTT</h2>
+            <p>Pendataan geospasial dan profil sentra pengrajin tenun ikat di Nusa Tenggara Timur.</p>
+          </div>
+
+          <div class="card-block">
+            <div class="form-field">
+              <label class="field-label">Nama UMKM / Kelompok Tenun <span class="req">*</span></label>
+              <input type="text" id="umkm-nama" class="input-control" placeholder="Cth: Sanggar Tenun Ina Ndao">
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-field">
+                <label class="field-label">Nama Pengrajin <span class="req">*</span></label>
+                <input type="text" id="umkm-pengrajin" class="input-control" placeholder="Cth: Ibu Maria Lomi">
+              </div>
+              <div class="form-field">
+                <label class="field-label">No. HP / WhatsApp</label>
+                <input type="tel" id="umkm-kontak" class="input-control" placeholder="0812xxxxxxxx">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-field">
+                <label class="field-label">Kabupaten / Kota <span class="req">*</span></label>
+                <select id="umkm-kabupaten" class="input-control">
+                  <option value="Kota Kupang">Kota Kupang</option>
+                  <option value="Kabupaten Kupang">Kabupaten Kupang</option>
+                  <option value="Timor Tengah Selatan">Timor Tengah Selatan</option>
+                  <option value="Timor Tengah Utara">Timor Tengah Utara</option>
+                  <option value="Belu">Belu</option>
+                  <option value="Malaka">Malaka</option>
+                  <option value="Rote Ndao">Rote Ndao</option>
+                  <option value="Sabu Raijua">Sabu Raijua</option>
+                  <option value="Sumba Timur">Sumba Timur</option>
+                  <option value="Sumba Barat">Sumba Barat</option>
+                  <option value="Sumba Barat Daya">Sumba Barat Daya</option>
+                  <option value="Sumba Tengah">Sumba Tengah</option>
+                  <option value="Alor">Alor</option>
+                  <option value="Lembata">Lembata</option>
+                  <option value="Flores Timur">Flores Timur</option>
+                  <option value="Sikka">Sikka</option>
+                  <option value="Ende">Ende</option>
+                  <option value="Nagekeo">Nagekeo</option>
+                  <option value="Ngada">Ngada</option>
+                  <option value="Manggarai Timur">Manggarai Timur</option>
+                  <option value="Manggarai">Manggarai</option>
+                  <option value="Manggarai Barat">Manggarai Barat</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="field-label">Jenis &amp; Motif Khas <span class="req">*</span></label>
+                <input type="text" id="umkm-motif" class="input-control" placeholder="Cth: Ikat Buna / Sumba">
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label">Koordinat Lokasi UMKM <span class="req">*</span></label>
+              <div class="form-row-2">
+                <input type="text" id="umkm-lat" class="input-control font-mono" placeholder="Latitude" readonly>
+                <input type="text" id="umkm-lng" class="input-control font-mono" placeholder="Longitude" readonly>
+              </div>
+              <div class="form-row-2 mt-2">
+                <button type="button" class="btn btn-emerald btn-xs" onclick="UmkmModule.captureGPS()">
+                  <i class="fa-solid fa-location-crosshairs"></i> Ambil GPS HP
+                </button>
+                <button type="button" class="btn btn-outline-purple btn-xs" onclick="UmkmModule.enableMapPick()">
+                  <i class="fa-solid fa-map-pin"></i> Tandai di Peta
+                </button>
+              </div>
+              <div id="umkm-pick-status" class="pick-alert" style="display:none;">
+                <i class="fa-solid fa-hand-pointer"></i> Klik langsung pada titik lokasi UMKM di peta!
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label">Catatan / Kisaran Harga Produk</label>
+              <textarea id="umkm-ket" class="input-control" rows="2" placeholder="Cth: Pewarna alam nila/mengkudu, kisaran Rp 500rb - 2jt"></textarea>
+            </div>
+
+            <button class="btn btn-purple btn-block mt-2" onclick="UmkmModule.saveSurvey()">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Data Survei UMKM
+            </button>
+          </div>
+
+          <div class="card-block">
+            <div class="block-header">
+              <span class="field-label mb-0"><i class="fa-solid fa-store"></i> Direktori UMKM Terdata</span>
+              <span class="count-pill pill-purple" id="umkm-count">0</span>
+            </div>
+            <div id="umkm-list-container" class="item-list mt-2">
+              <div class="empty-state">Memuat data survei UMKM...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 08: SDSS & SEBARAN PUSKESMAS KOTA KUPANG    -->
+        <!-- ================================================= -->
+        <section id="t8" class="tab-pane">
+          <div class="section-banner banner-red">
+            <span class="badge badge-red">Tugas 08 • Layer T8_Puskesmas</span>
+            <h2>Puskesmas Kota Kupang &amp; SDSS</h2>
+            <p>Analisis sebaran fasilitas kesehatan dan pemodelan multi-kriteria lokasi Puskesmas baru.</p>
+          </div>
+
+          <!-- KPI & Layer Control -->
+          <div class="card-block">
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <span class="kpi-title">Unit Puskesmas</span>
+                <strong class="kpi-value text-red font-mono" id="puskesmas-total-val">11</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-title">Cakupan Wilayah</span>
+                <strong class="kpi-value text-red font-mono">6 Kec.</strong>
+              </div>
+            </div>
+
+            <div class="form-row-2 mt-2">
+              <button class="btn btn-red btn-xs" onclick="PuskesmasModule.renderMarkers(true)">
+                <i class="fa-solid fa-eye"></i> Tampilkan Pin
+              </button>
+              <button class="btn btn-outline-red btn-xs" onclick="PuskesmasModule.clearMarkers()">
+                <i class="fa-solid fa-eye-slash"></i> Sembunyikan Pin
+              </button>
+            </div>
+          </div>
+
+          <!-- Direktori Puskesmas -->
+          <div class="card-block">
+            <label class="field-label"><i class="fa-solid fa-hospital"></i> Direktori Puskesmas Kota Kupang</label>
+            <input type="search" id="puskesmas-search" class="input-control" placeholder="Filter nama Puskesmas atau kecamatan..." oninput="PuskesmasModule.filterList()">
+            <div id="puskesmas-list-container" class="item-list mt-2" style="max-height: 200px;"></div>
+          </div>
+
+          <!-- Kalkulator SDSS Weighted Overlay -->
+          <div class="card-block">
+            <div class="block-header">
+              <span class="field-label mb-0"><i class="fa-solid fa-scale-balanced"></i> Model SDSS Weighted Overlay</span>
+            </div>
+            <p class="sub-caption">Evaluasi kelayakan lokasi pembangunan Puskesmas baru berdasarkan 5 parameter spasial (Skor 1–5):</p>
+
+            <div class="form-field mt-2">
+              <label class="field-label">Kandidat Wilayah Pengembangan</label>
+              <select id="sdss-kandidat" class="input-control" onchange="PuskesmasModule.loadPreset()">
+                <option value="naioni" selected>Kel. Naioni / Fatukoa (Kec. Alak)</option>
+                <option value="lasiana">Kel. Lasiana / Oesapa Timur (Kec. Kelapa Lima)</option>
+                <option value="bello">Kel. Bello / Kolhua (Kec. Maulafa)</option>
+              </select>
+            </div>
+
+            <div class="table-container mt-2">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Parameter Spasial</th>
+                    <th>Bobot</th>
+                    <th>Skor</th>
+                    <th class="text-right">Nilai</th>
+                  </tr>
+                </thead>
+                <tbody id="sdss-tbody">
+                  <tr>
+                    <td>Jarak dari Puskesmas lain</td>
+                    <td class="font-mono">0.30</td>
+                    <td><input type="number" class="sdss-score-input font-mono" data-weight="0.30" min="1" max="5" value="4" oninput="PuskesmasModule.recalculateSDSS()"></td>
+                    <td class="sdss-val font-mono text-right">1.20</td>
+                  </tr>
+                  <tr>
+                    <td>Kepadatan Penduduk</td>
+                    <td class="font-mono">0.25</td>
+                    <td><input type="number" class="sdss-score-input font-mono" data-weight="0.25" min="1" max="5" value="5" oninput="PuskesmasModule.recalculateSDSS()"></td>
+                    <td class="sdss-val font-mono text-right">1.25</td>
+                  </tr>
+                  <tr>
+                    <td>Aksesibilitas Jaringan Jalan</td>
+                    <td class="font-mono">0.20</td>
+                    <td><input type="number" class="sdss-score-input font-mono" data-weight="0.20" min="1" max="5" value="4" oninput="PuskesmasModule.recalculateSDSS()"></td>
+                    <td class="sdss-val font-mono text-right">0.80</td>
+                  </tr>
+                  <tr>
+                    <td>Topografi &amp; Kemiringan</td>
+                    <td class="font-mono">0.15</td>
+                    <td><input type="number" class="sdss-score-input font-mono" data-weight="0.15" min="1" max="5" value="3" oninput="PuskesmasModule.recalculateSDSS()"></td>
+                    <td class="sdss-val font-mono text-right">0.45</td>
+                  </tr>
+                  <tr>
+                    <td>Ketersediaan Lahan</td>
+                    <td class="font-mono">0.10</td>
+                    <td><input type="number" class="sdss-score-input font-mono" data-weight="0.10" min="1" max="5" value="4" oninput="PuskesmasModule.recalculateSDSS()"></td>
+                    <td class="sdss-val font-mono text-right">0.40</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="3">Indeks Kelayakan Total (Maks. 5.00)</td>
+                    <td id="sdss-total-score" class="font-mono text-right">4.10</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div id="sdss-verdict-box" class="verdict-card verdict-high mt-2">
+              <i class="fa-solid fa-circle-check"></i>
+              <div>
+                <strong>Prioritas Tinggi (4.10)</strong>
+                <p>Sangat direkomendasikan sebagai lokasi pembangunan unit Puskesmas baru.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 09: TUGAS TULIS TANGAN (GEOFM)              -->
+        <!-- ================================================= -->
+        <section id="t9" class="tab-pane">
+          <div class="section-banner">
+            <span class="badge badge-blue">Tugas 09 • Scan Tulis Tangan</span>
+            <h2>ML, Deep Learning &amp; GeoFM</h2>
+            <p>Catatan tulis tangan konsep pembelajaran mesin dan studi kasus GeoFM deteksi kebakaran lahan di NTT.</p>
+          </div>
+
+          <div class="card-block">
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <span class="kpi-title">Mahasiswa</span>
+                <strong class="kpi-value text-sm">Severinus A. D. Busa</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-title">NIM</span>
+                <strong class="kpi-value font-mono text-sm">25110864</strong>
+              </div>
+            </div>
+
+            <div class="stack-buttons mt-3">
+              <button class="btn btn-primary btn-block" onclick="DocViewerModule.rotateAll()">
+                <i class="fa-solid fa-rotate-right"></i> Putar Foto Scan (90&deg;)
+              </button>
+              <button class="btn btn-outline-sky btn-block" onclick="DocViewerModule.closeViewer()">
+                <i class="fa-solid fa-map"></i> Kembali ke Peta Utama
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TUGAS 10: HASIL ANALISIS WEB SIG (WORD)           -->
+        <!-- ================================================= -->
+        <section id="t10" class="tab-pane">
+          <div class="section-banner banner-sky">
+            <span class="badge badge-sky">Tugas 10 • Analisis Dokumen</span>
+            <h2>Analisis Web Geospatial Dashboard</h2>
+            <p>Evaluasi arsitektur spasial, responsive design, UX Nielsen, dan aksesibilitas WCAG 2.1 (POUR).</p>
+          </div>
+
+          <div class="card-block">
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <span class="kpi-title">Institusi</span>
+                <strong class="kpi-value text-sm">STIKOM Artha Buana</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-title">Tahun</span>
+                <strong class="kpi-value font-mono text-sm">2026</strong>
+              </div>
+            </div>
+
+            <div class="stack-buttons mt-3">
+              <button class="btn btn-outline-sky btn-block" onclick="DocViewerModule.closeViewer()">
+                <i class="fa-solid fa-map"></i> Kembali ke Peta Utama
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div> <!-- Penutup .sidebar-content -->
+    </aside> <!-- Penutup .sidebar -->
+
+    <!-- INTERACTIVE MAP STAGE -->
+    <main class="map-stage">
+      <div id="map"></div>
+
+      <!-- FLOATING MAP TOOLBAR -->
+      <div class="map-floating-controls">
+        <button class="map-tool-btn" id="btn-basemap" onclick="MapCore.toggleBasemap()" title="Ganti Tampilan Peta (Satelit / Jalan)">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Satelit</span>
+        </button>
+        <button class="map-tool-btn" onclick="MapCore.resetView()" title="Pusatkan Peta ke Kota Kupang">
+          <i class="fa-solid fa-compass"></i>
+          <span>Kupang</span>
+        </button>
+      </div>
+
+      <!-- FLOATING LEGEND -->
+      <div class="map-legend">
+        <div class="legend-title">LEGENDA LAYER AKTIF</div>
+        <div class="legend-row"><span class="dot dot-blue"></span> Titik &amp; Poligon (T1–T4)</div>
+        <div class="legend-row"><span class="dot dot-sky"></span> Rute HP ke Poligon (T5–T6)</div>
+        <div class="legend-row"><span class="dot dot-purple"></span> UMKM Tenun Ikat (T7)</div>
+        <div class="legend-row"><span class="dot dot-red"></span> Puskesmas Kupang (T8)</div>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- OVERLAY VIEWER TUGAS 09 & TUGAS 10                -->
+      <!-- ================================================= -->
+      <div id="doc-viewer-stage" style="display:none;position:absolute;inset:0;z-index:1000;background:#f1f5f9;overflow-y:auto;padding:20px;">
+
+        <!-- KONTEN TUGAS 09: SCAN TULIS TANGAN + TRANSKRIP -->
+        <div id="stage-t9" style="display:none;max-width:960px;margin:0 auto;">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:22px;box-shadow:0 4px 14px rgba(15,23,42,0.06);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid #e2e8f0;padding-bottom:14px;margin-bottom:18px;">
+              <div>
+                <span style="font-size:0.72rem;font-weight:700;color:#2563eb;text-transform:uppercase;">Tugas 09 &bull; Scan Tugas Tulis Tangan</span>
+                <h3 style="margin:4px 0 2px;color:#0f172a;font-size:1.15rem;">Machine Learning, Deep Learning &amp; GeoFM</h3>
+                <small style="color:#64748b;">Nama: Severinus A. D. Busa &bull; NIM: 25110864 &bull; Mata Kuliah: SIG (Sistem Informasi Geografis)</small>
+              </div>
+              <button class="btn btn-primary btn-xs" onclick="DocViewerModule.rotateAll()">
+                <i class="fa-solid fa-rotate-right"></i> Putar Foto (90&deg;)
+              </button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:20px;">
+              <div style="background:#0f172a;border-radius:10px;padding:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;color:#e2e8f0;font-size:0.75rem;margin-bottom:8px;">
+                  <span>Halaman 1 — Konsep ML, DL &amp; GeoFM</span>
+                  <button class="btn btn-xs" style="background:#334155;color:#fff;" onclick="DocViewerModule.rotateScan(1)"><i class="fa-solid fa-rotate-right"></i></button>
+                </div>
+                <div style="overflow:auto;max-height:460px;display:flex;justify-content:center;align-items:center;">
+                  <img id="scan-img-1" src="14125-2481-1.jpg" alt="Scan Halaman 1" onclick="DocViewerModule.toggleZoom(1)" style="max-width:100%;max-height:430px;border-radius:6px;transition:transform 0.25s;cursor:zoom-in;">
+                </div>
+              </div>
+
+              <div style="background:#0f172a;border-radius:10px;padding:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;color:#e2e8f0;font-size:0.75rem;margin-bottom:8px;">
+                  <span>Halaman 2 — Studi Kasus Deteksi Kebakaran NTT</span>
+                  <button class="btn btn-xs" style="background:#334155;color:#fff;" onclick="DocViewerModule.rotateScan(2)"><i class="fa-solid fa-rotate-right"></i></button>
+                </div>
+                <div style="overflow:auto;max-height:460px;display:flex;justify-content:center;align-items:center;">
+                  <img id="scan-img-2" src="14125-2481-2.jpg" alt="Scan Halaman 2" onclick="DocViewerModule.toggleZoom(2)" style="max-width:100%;max-height:430px;border-radius:6px;transition:transform 0.25s;cursor:zoom-in;">
+                </div>
+              </div>
+            </div>
+
+            <div style="background:#f8fafc;border-left:4px solid #2563eb;padding:16px;border-radius:6px;font-size:0.84rem;color:#334155;line-height:1.65;">
+              <h4 style="margin:0 0 10px;color:#0f172a;">Transkrip Catatan Tulis Tangan</h4>
+              <p style="margin:0 0 8px;"><b>1. Machine Learning (Pembelajaran Mesin):</b> Bagian dari kecerdasan buatan (AI) yang membuat komputer belajar mandiri dari data, mencari pola, serta mengambil keputusan atau prediksi tanpa aturan logika (<i>if-else</i>) manual satu per satu.</p>
+              <p style="margin:0 0 8px;"><b>2. Hubungan &amp; Perbedaan Machine Learning dengan Deep Learning:</b> Deep Learning (DL) adalah cabang di dalam Machine Learning (ML). ML menggunakan algoritma statistik klasik (<i>Decision Tree</i>, <i>Random Forest</i>) yang berjalan ringan di laptop standar dengan data terbatas; sedangkan DL memakai <i>Artificial Neural Network</i> berlapis-lapis, mengekstrak ciri penting secara otomatis dari data mentah (gambar, suara, video), dan membutuhkan <i>Big Data</i> serta GPU kuat.</p>
+              <p style="margin:0;"><b>3. Contoh Studi Kasus GEO (Deteksi Kerusakan Hutan / Lahan Terbakar Cepat di NTT):</b> GeoFM (<i>Geospatial Foundation Model</i>) seperti <i>Prithvi</i> dilatih dari jutaan citra satelit kebumian. Menggunakan citra satelit <b>Sentinel-2</b> (sebelum dan sesudah terbakar) serta titik sampel lapangan terbatas melalui <i>fine-tuning</i>, GeoFM memetakan zonasi vegetasi hijau, tanah kering, dan lahan terbakar beserta luas hektarnya secara cepat dan akurat.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- KONTEN TUGAS 10: HASIL ANALISIS WORD -->
+        <div id="stage-t10" style="display:none;max-width:960px;margin:0 auto;">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;box-shadow:0 4px 14px rgba(15,23,42,0.06);font-size:0.85rem;color:#334155;line-height:1.65;">
+            <div style="border-bottom:1px solid #e2e8f0;padding-bottom:14px;margin-bottom:18px;">
+              <span style="font-size:0.72rem;font-weight:700;color:#0284c7;text-transform:uppercase;">Tugas 10 &bull; Laporan Analisis Web SIG</span>
+              <h3 style="margin:4px 0 2px;color:#0f172a;font-size:1.15rem;">Tugas SIG: Analisis Web Geospatial Dashboard</h3>
+              <small style="color:#64748b;">Oleh: Severinus A. D. Busa (25110864) &bull; STIKOM Artha Buana Kupang &bull; 2026</small>
+            </div>
+
+            <h4 style="color:#0f172a;margin:14px 0 6px;">1. Analisis Arsitektur Geospatial Dashboard</h4>
+            <p style="margin:0 0 8px;">Web tersebut memenuhi struktur dasar Geospatial Dashboard modern dengan memadukan visualisasi spasial (<i>map-centric</i>) dan analitik non-spasial (KPI &amp; data tabular):</p>
+            <ul style="margin:0 0 12px;padding-left:20px;">
+              <li><b>Integrasi Spasial &amp; Statistik:</b> Peta interaktif berbasis Leaflet.js dikombinasikan dengan ringkasan KPI (<code>$countKota = 35</code>, <code>$countKab = 40</code>), grafik batang persentase kategori, serta analisis lanjutan seperti <i>Land Use/Land Cover</i> (LULC), <i>Time Series</i>, dan <i>Spatial Decision Support System</i> (SDSS).</li>
+              <li><b>Interaktivitas Dinamis:</b> Penerapan <i>real-time filtering</i> (kata kunci, 9 kategori fasilitas, dan 2 wilayah administratif) menyinkronkan marker pada peta dengan daftar item di sidebar dan penghitung <code>aria-live</code> (<code>#resultCount</code>).</li>
+            </ul>
+
+            <h4 style="color:#0f172a;margin:14px 0 6px;">2. Evaluasi Responsive Design</h4>
+            <ul style="margin:0 0 12px;padding-left:20px;">
+              <li><b>Desktop (&gt; 991.98px):</b> Tata letak <i>split-screen</i> (<i>fixed sidebar</i> 400px di sisi kiri dan kanvas peta penuh di sisi kanan) untuk membandingkan daftar data dan sebaran geografis bersamaan.</li>
+              <li><b>Tablet &amp; Mobile (&le; 991.98px &amp; &le; 575.98px):</b> Sidebar berubah menjadi <i>off-canvas drawer</i> melalui tombol hamburger (<code>#sidebarToggle</code>) lengkap dengan backdrop gelap, serta menyembunyikan elemen sekunder seperti <code>.legend</code> pada layar sempit (&lt; 576px).</li>
+            </ul>
+
+            <h4 style="color:#0f172a;margin:14px 0 6px;">3. Analisis Usability &amp; User Experience (UX)</h4>
+            <ul style="margin:0 0 12px;padding-left:20px;">
+              <li><b>Learnability &amp; Memorability:</b> Penggunaan kode warna (<i>color-coding</i>) dan ikon Bootstrap yang konsisten antara legenda, chip filter, daftar sidebar, hingga pin marker pada peta.</li>
+              <li><b>Efficiency:</b> Fitur <code>flyTo()</code> dengan animasi halus saat item diklik, kontrol peta kustom (Zoom In/Out, Fit All Bounds, Geolocation), serta dukungan tombol <code>Escape</code>.</li>
+              <li><b>Errors &amp; Error Recovery:</b> Tampilan <code>#emptyState</code> yang informatif saat pencarian tidak ditemukan serta tombol <i>Reset Tampilan</i> satu klik.</li>
+              <li><b>UX Spatial Storytelling:</b> Tab <i>Geospatial Storytelling</i> dan <i>SDSS Multi-Kriteria</i> mengubah 75 titik mentah menjadi narasi pengambilan keputusan bagi pemangku kepentingan.</li>
+            </ul>
+
+            <h4 style="color:#0f172a;margin:14px 0 6px;">4. Analisis Accessibility (Prinsip POUR — WCAG 2.1)</h4>
+            <ul style="margin:0 0 12px;padding-left:20px;">
+              <li><b>Perceivable:</b> Menyertakan label teks, ikon, serta atribut <code>alt</code> dan <code>title</code> pada setiap <code>L.marker</code> selain kode warna.</li>
+              <li><b>Operable:</b> Terdapat <i>Skip Link</i> (<code>&lt;a href="#map" class="skip-link"&gt;</code>), atribut <code>tabindex="0"</code> dengan dukungan tombol <code>Enter</code>/<code>Space</code> pada <code>.loc-item</code>, serta <code>@media (prefers-reduced-motion: reduce)</code>.</li>
+              <li><b>Understandable &amp; Robust:</b> Penggunaan Semantic HTML5 (<code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;aside&gt;</code>), peran ARIA (<code>role="banner"</code>, <code>role="complementary"</code>, <code>role="toolbar"</code>, <code>aria-pressed</code>), serta <code>aria-live="polite"</code>.</li>
+            </ul>
+
+            <h4 style="color:#0f172a;margin:14px 0 6px;">5. Tanggapan terhadap Usability Testing &amp; Heuristic Evaluation</h4>
+            <ul style="margin:0;padding-left:20px;">
+              <li><b>Catatan Kritis (Self-Assessment Bias):</b> Pada tab <i>Heuristic Evaluation</i>, ke-10 prinsip Nielsen berstatus terpenuhi (<code>true</code>). Evaluasi heuristik sebaiknya dilakukan oleh evaluator independen untuk menghindari bias pengembang.</li>
+              <li><b>Temuan Teknis Iterasi Berikutnya:</b> Perbaikan target <i>Skip Link</i> agar otomatis mengaktifkan <code>#mapPane</code>, pengembalian fokus kursor saat kartu info ditutup, penambahan plugin <code>Leaflet.markercluster</code> untuk skalabilitas ratusan hingga ribuan titik, serta penggunaan slider interaktif pada bobot kriteria SDSS.</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Turf.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+  <!-- Firebase SDK v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <!-- Application Script -->
+  <script src="script.js"></script>
+</body>
+</html>
